@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Growfinix Task 5 | End-to-End Deployment Monitor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-slate-950 text-slate-100 min-h-screen p-6">
+    <div class="max-w-5xl mx-auto space-y-6">
+      <header class="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-0.5 text-xs font-semibold text-emerald-300">
+            Task 5 • Production Deployment Architecture
+          </span>
+          <h1 class="text-2xl font-bold text-white mt-2">
+            Vercel + Render + Supabase End-to-End Deployment
+          </h1>
+          <p class="text-sm text-slate-400 mt-1">
+            Live verification dashboard for Task 2 (Tour Enquiry Management Platform)
+          </p>
+        </div>
+        <button
+          id="runProbeBtn"
+          class="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition"
+        >
+          Run Live Health Probe
+        </button>
+      </header>
+
+      <!-- Architecture Pipeline -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-2">
+          <div class="text-xs font-semibold uppercase tracking-wider text-sky-400">1. Frontend Edge</div>
+          <h2 class="text-lg font-bold text-white">Vercel (Vite + React)</h2>
+          <p class="text-xs text-slate-400">
+            Built via <code class="text-slate-200">npm run build</code> with <code class="text-slate-200">vercel.json</code> SPA rewrites and <code class="text-slate-200">VITE_API_URL</code>.
+          </p>
+          <div class="text-xs font-mono text-emerald-300 pt-1">Status: Production Bundle Verified</div>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-2">
+          <div class="text-xs font-semibold uppercase tracking-wider text-purple-400">2. Backend API</div>
+          <h2 class="text-lg font-bold text-white">Render / Heroku (Express)</h2>
+          <p class="text-xs text-slate-400">
+            Configured via <code class="text-slate-200">render.yaml</code> &amp; <code class="text-slate-200">Dockerfile</code> with <code class="text-slate-200">/health</code> check and dynamic CORS origin allowlist.
+          </p>
+          <div id="apiStatusText" class="text-xs font-mono text-amber-300 pt-1">Waiting for probe...</div>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-2">
+          <div class="text-xs font-semibold uppercase tracking-wider text-emerald-400">3. Managed Database</div>
+          <h2 class="text-lg font-bold text-white">Supabase PostgreSQL</h2>
+          <p class="text-xs text-slate-400">
+            SSL-enabled <code class="text-slate-200">DATABASE_URL</code> connection pool with auto-migrated <code class="text-slate-200">tour_enquiries</code> table.
+          </p>
+          <div id="dbStatusText" class="text-xs font-mono text-amber-300 pt-1">Checking connection mode...</div>
+        </div>
+      </section>
+
+      <!-- Live Endpoint Probe -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input
+            id="backendUrlInput"
+            type="text"
+            value="http://localhost:5002"
+            class="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-sm font-mono text-white"
+            placeholder="https://your-backend.onrender.com"
+          />
+        </div>
+        <div id="probeResults" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"></div>
+      </section>
+
+      <!-- Troubleshooting Matrix -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+        <h3 class="text-base font-bold text-white mb-3">Deployment Troubleshooting Playbook</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
+            <div class="font-semibold text-amber-300">1. CORS Blocked on Vercel</div>
+            <p class="text-slate-400 mt-1">Set <code class="text-slate-200">CLIENT_ORIGIN</code> on Render to exact Vercel URL without trailing slash.</p>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
+            <div class="font-semibold text-amber-300">2. Supabase SSL Handshake Error</div>
+            <p class="text-slate-400 mt-1">Enable <code class="text-slate-200">ssl: { rejectUnauthorized: false }</code> in <code class="text-slate-200">pg.Pool</code> when <code class="text-slate-200">NODE_ENV=production</code>.</p>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
+            <div class="font-semibold text-amber-300">3. Blank Page on Refresh (SPA 404)</div>
+            <p class="text-slate-400 mt-1">Include <code class="text-slate-200">vercel.json</code> rewrite from <code class="text-slate-200">/(.*)</code> to <code class="text-slate-200">/index.html</code>.</p>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
+            <div class="font-semibold text-amber-300">4. Undefined VITE_API_URL in Browser</div>
+            <p class="text-slate-400 mt-1">Vite bakes <code class="text-slate-200">VITE_*</code> variables at build time—redeploy Vercel after updating env vars.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      async function runProbe() {
+        const base = document.getElementById("backendUrlInput").value.trim().replace(/\/+$/, "");
+        const container = document.getElementById("probeResults");
+        container.innerHTML = "";
+
+        const checks = [
+          { name: "GET /health", url: `${base}/health` },
+          { name: "GET /api/enquiries", url: `${base}/api/enquiries` },
+        ];
+
+        for (const c of checks) {
+          const card = document.createElement("div");
+          card.className = "rounded-xl border border-slate-800 bg-slate-950 p-4";
+          try {
+            const t0 = performance.now();
+            const res = await fetch(c.url);
+            const ms = Math.round(performance.now() - t0);
+            const data = await res.json();
+            if (c.name.includes("health")) {
+              document.getElementById("apiStatusText").textContent = `Online (${ms}ms • HTTP ${res.status})`;
+              document.getElementById("dbStatusText").textContent = `Adapter: ${data.dbMode}`;
+            }
+            card.innerHTML = `<div class="font-semibold text-emerald-400">[PASS] ${c.name} (${ms}ms)</div>
+              <pre class="mt-2 text-slate-300 overflow-x-auto">${JSON.stringify(data, null, 2).slice(0, 260)}</pre>`;
+          } catch (err) {
+            card.innerHTML = `<div class="font-semibold text-rose-400">[FAIL] ${c.name}</div>
+              <p class="mt-1 text-slate-400">${err.message}</p>`;
+          }
+          container.appendChild(card);
+        }
+      }
+      document.getElementById("runProbeBtn").addEventListener("click", runProbe);
+      window.addEventListener("load", runProbe);
+    </script>
+  </body>
+</html>

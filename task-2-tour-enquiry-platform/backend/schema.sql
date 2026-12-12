@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS tour_enquiries (
+  id SERIAL PRIMARY KEY,
+  customer_name VARCHAR(120) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  phone VARCHAR(40) NOT NULL,
+  destination VARCHAR(160) NOT NULL,
+  travel_date DATE NOT NULL,
+  guests INTEGER NOT NULL DEFAULT 2 CHECK (guests > 0),
+  budget VARCHAR(60) DEFAULT 'Flexible',
+  status VARCHAR(30) NOT NULL DEFAULT 'New',
+  notes TEXT DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
